@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   EyeOff,
+  FileText,
   FolderOpen,
   Link2,
   Loader2,
@@ -14,6 +15,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { DocumentDropzone } from '../components/DocumentDropzone';
 import { extractYouTubeInfo } from '../data/sampleData';
 import {
   FetchedYouTubeResult,
@@ -27,6 +29,7 @@ export const WelcomePage: React.FC = () => {
   const navigate = useNavigate();
   const { subjects, addImportedPlaylist, connectYouTube, user } = useApp();
   const [url, setUrl] = useState('https://www.youtube.com/watch?v=spUNpyF58BY');
+  const [learningMode, setLearningMode] = useState<'youtube' | 'document'>('youtube');
   const [previewState, setPreviewState] = useState<PreviewState>('valid');
   const [subjectId, setSubjectId] = useState('sub-ee');
   const [fetched, setFetched] = useState<FetchedYouTubeResult | null>(null);
@@ -148,8 +151,39 @@ export const WelcomePage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Central Import Card */}
+              {/* Central Import Card with Mode Switcher */}
               <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-subtle space-y-3.5">
+                <div className="inline-flex w-full p-1 rounded-btn bg-surface-secondary border border-border/70">
+                  <button
+                    type="button"
+                    onClick={() => setLearningMode('youtube')}
+                    className={`flex-1 h-9 rounded-[7px] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                      learningMode === 'youtube'
+                        ? 'bg-surface text-ink shadow-subtle'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    <Youtube className="h-3.5 w-3.5 text-secondary" />
+                    YouTube Video / Playlist
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLearningMode('document')}
+                    className={`flex-1 h-9 rounded-[7px] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                      learningMode === 'document'
+                        ? 'bg-surface text-ink shadow-subtle'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    <FileText className="h-3.5 w-3.5 text-primary" />
+                    PDF / Text Document
+                  </button>
+                </div>
+
+                {learningMode === 'document' ? (
+                  <DocumentDropzone compact />
+                ) : (
+                  <>
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <div className="relative flex-1">
                     <Link2 className="h-4 w-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -296,6 +330,8 @@ export const WelcomePage: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                )}
+                  </>
                 )}
               </div>
             </div>

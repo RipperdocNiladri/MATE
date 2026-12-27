@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  BookOpen,
   ChevronRight,
   Clock,
   Pause,
@@ -8,6 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useReader } from '../context/ReaderContext';
 import { AppShell } from '../components/AppShell';
 import { SubjectIcon } from '../components/SubjectIcon';
 import {
@@ -34,6 +36,17 @@ export const DashboardPage: React.FC = () => {
 
   const [quickUrl, setQuickUrl] = useState('');
   const [importing, setImporting] = useState(false);
+  const { documents, quizAttempts, pomodoroLogs } = useReader();
+
+  const latestDoc = [...documents].sort(
+    (a, b) => new Date(b.lastOpenedAt).getTime() - new Date(a.lastOpenedAt).getTime()
+  )[0];
+  const totalReadingSec = documents.reduce((s, d) => s + d.totalStudySeconds, 0);
+  const totalReadingMin = Math.round(totalReadingSec / 60);
+  const avgQuizScore =
+    quizAttempts.length > 0
+      ? Math.round(quizAttempts.reduce((s, a) => s + a.score, 0) / quizAttempts.length)
+      : null;
 
   // Find current Continue Learning lecture (first incomplete in most recently studied playlist)
   const sortedPlaylists = [...playlists].sort(
@@ -322,7 +335,62 @@ export const DashboardPage: React.FC = () => {
           </section>
         </div>
 
-        {/* Section E — Quick Import */}
+        {/* Section E — Continue Reading & Document Snapshot */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <section className="lg:col-span-7 rounded-2xl border border-border bg-surface p-5 shadow-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0 flex-1">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-pastel-sage-soft text-pastel-sage-ink text-[11px] font-medium">
+                <BookOpen className="h-3 w-3" />
+                Continue Reading
+              </span>
+              {latestDoc ? (
+                <>
+                  <h2 className="font-display font-semibold text-base text-ink truncate">
+                    {latestDoc.title}
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    Page {latestDoc.currentPage} of {latestDoc.pageCount} · {latestDoc.readingProgress}% visited
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-display font-semibold text-base text-ink">
+                    Bring your PDFs & notes inside
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    Upload PDF or TXT study materials to read, highlight, and study in M.A.T.E. Reader.
+                  </p>
+                </>
+              )}
+            </div>
+            <Link
+              to={latestDoc ? `/reader/${latestDoc.id}` : '/documents'}
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-btn bg-primary text-primary-foreground text-xs font-medium hover:bg-primary-hover shrink-0"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              {latestDoc ? 'Resume Reading' : 'Open Documents'}
+            </Link>
+          </section>
+
+          <section className="lg:col-span-5 rounded-2xl border border-border bg-surface p-5 shadow-subtle grid grid-cols-3 gap-3 text-center">
+            <div>
+              <p className="text-[11px] text-ink-muted">Reading Time</p>
+              <p className="font-display font-bold text-lg text-ink tabular-nums mt-0.5">{totalReadingMin}m</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-ink-muted">Focus Sessions</p>
+              <p className="font-display font-bold text-lg text-ink tabular-nums mt-0.5">{pomodoroLogs.length}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-ink-muted">Quiz Avg</p>
+              <p className="font-display font-bold text-lg text-ink tabular-nums mt-0.5">
+                {avgQuizScore !== null ? `${avgQuizScore}%` : '—'}
+              </p>
+            </div>
+          </section>
+        </div>
+
+        {/* Section F — Quick Import */}
         <section className="rounded-2xl border border-border bg-surface p-5 shadow-subtle">
           <form
             onSubmit={handleQuickImport}

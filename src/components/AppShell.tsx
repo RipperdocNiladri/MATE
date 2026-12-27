@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calendar,
   Clock,
+  FileText,
   HelpCircle,
   Home,
   LayoutDashboard,
@@ -24,6 +25,7 @@ import { ImportModal } from './ImportModal';
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/library', label: 'Library', icon: Library },
+  { to: '/documents', label: 'Documents', icon: FileText },
   { to: '/planner', label: 'Planner', icon: Calendar },
   { to: '/notes', label: 'Notes', icon: BookOpen },
   { to: '/progress', label: 'Progress', icon: BarChart2 },
