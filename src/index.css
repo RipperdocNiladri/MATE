@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #FCFCFD;
+  --bg-surface: #FFFFFF;
+  --bg-secondary: #F5F6F8;
+  --bg-warm: #F8F6F1;
+  --border-color: #E5E7EB;
+
+  --color-primary: #526F60;
+  --color-primary-hover: #445E51;
+  --color-primary-fg: #FFFFFF;
+  --color-secondary: #496F96;
+  --color-secondary-hover: #3C5E80;
+  --color-secondary-fg: #FFFFFF;
+
+  --text-primary: #20252B;
+  --text-secondary: #667085;
+
+  --pastel-sage: #A8BBA2;
+  --pastel-sage-soft: #E9EFE7;
+  --pastel-sage-ink: #24382B;
+
+  --pastel-sky: #B8D4E8;
+  --pastel-sky-soft: #E8F1F7;
+  --pastel-sky-ink: #1D3A52;
+
+  --pastel-lavender: #D9D2EE;
+  --pastel-lavender-soft: #EFEBF8;
+  --pastel-lavender-ink: #352B52;
+
+  --pastel-peach: #F3D8C4;
+  --pastel-peach-soft: #F9EEE5;
+  --pastel-peach-ink: #54321E;
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: #171A1E;
+  --bg-surface: #20252B;
+  --bg-secondary: #292E35;
+  --bg-warm: #25282D;
+  --border-color: #353B43;
+
+  --color-primary: #A8BBA2;
+  --color-primary-hover: #B7C7B2;
+  --color-primary-fg: #171A1E;
+  --color-secondary: #9CBFD8;
+  --color-secondary-hover: #AECCE1;
+  --color-secondary-fg: #171A1E;
+
+  --text-primary: #E9EDF1;
+  --text-secondary: #A5ADB7;
+
+  --pastel-sage: #A8BBA2;
+  --pastel-sage-soft: rgba(168, 187, 162, 0.16);
+  --pastel-sage-ink: #DCE6D9;
+
+  --pastel-sky: #9CBFD8;
+  --pastel-sky-soft: rgba(156, 191, 216, 0.16);
+  --pastel-sky-ink: #D8E8F4;
+
+  --pastel-lavender: #C4B8E2;
+  --pastel-lavender-soft: rgba(196, 184, 226, 0.16);
+  --pastel-lavender-ink: #E6E0F5;
+
+  --pastel-peach: #D9B49C;
+  --pastel-peach-soft: rgba(217, 180, 156, 0.16);
+  --pastel-peach-ink: #F2DFD3;
+
+  color-scheme: dark;
+}
+
+html {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  scroll-behavior: smooth;
+}
+
+html.font-sm {
+  font-size: 14.5px;
+}
+
+html.font-lg {
+  font-size: 17.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+body {
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Consistent focus rings */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
