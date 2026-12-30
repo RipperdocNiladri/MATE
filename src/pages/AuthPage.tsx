@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { ThemeToggle } from '../components/ThemeToggle';
 
@@ -11,28 +11,62 @@ interface AuthPageProps {
 
 export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
   const navigate = useNavigate();
-  const { signIn, showToast } = useApp();
+  const { configured, signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
+
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('alex.chen@university.edu');
-  const [password, setPassword] = useState('••••••••');
-  const [forgotSent, setForgotSent] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [showForgot, setShowForgot] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (showForgot) {
-      setForgotSent(true);
-      showToast('Password reset link simulated (demo)', 'info');
+    setFormError(null);
+    setInfoMessage(null);
+
+    if (!configured) {
+      setFormError('Supabase authentication is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.');
       return;
     }
-    const derivedName = mode === 'signup' ? name || email.split('@')[0] : 'Alex';
-    signIn(derivedName, email);
-    navigate(mode === 'signup' ? '/onboarding' : '/dashboard');
+
+    setBusy(true);
+    try {
+      if (showForgot) {
+        await resetPassword(email.trim());
+        setInfoMessage(`If an account exists for ${email.trim()}, a password reset link has been sent.`);
+      } else if (mode === 'signup') {
+        const res = await signUpWithEmail(email.trim(), password, name);
+        if (res.needsVerification) {
+          setInfoMessage('Check your email inbox to verify your account before signing in.');
+        } else {
+          navigate('/onboarding', { replace: true });
+        }
+      } else {
+        await signInWithEmail(email.trim(), password);
+        navigate('/dashboard', { replace: true });
+      }
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Authentication failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const handleGoogle = () => {
-    signIn('Alex', 'alex.chen@university.edu');
-    navigate('/onboarding');
+  const handleGoogle = async () => {
+    setFormError(null);
+    if (!configured) {
+      setFormError('Supabase Google OAuth is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await signInWithGoogle('/auth/callback');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not start Google sign-in.');
+      setBusy(false);
+    }
   };
 
   return (
@@ -65,23 +99,50 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
             </h1>
             <p className="text-sm text-ink-muted">
               {showForgot
-                ? 'Enter your email and we will simulate sending a reset link.'
+                ? 'Enter your email address to receive a password reset link.'
                 : mode === 'signup'
-                  ? 'Start organizing your YouTube lectures calmly.'
-                  : 'Sign in to continue your quiet learning routine.'}
+                  ? 'Start organizing your lectures and documents privately.'
+                  : 'Sign in to access your personal M.A.T.E. workspace.'}
             </p>
           </div>
+
+          {!configured && (
+            <div className="rounded-card border border-pastel-peach bg-pastel-peach-soft p-3 text-xs text-pastel-peach-ink">
+              Backend auth credentials (<code className="font-mono">VITE_SUPABASE_URL</code>,{' '}
+              <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>) are not configured in this environment. See{' '}
+              <code className="font-mono">SETUP.md</code>.
+            </div>
+          )}
+
+          {formError && (
+            <div className="rounded-card border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/30 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          {infoMessage && (
+            <div className="rounded-card border border-pastel-sage bg-pastel-sage-soft p-3.5 text-xs text-pastel-sage-ink flex items-start gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{infoMessage}</span>
+            </div>
+          )}
 
           {!showForgot && (
             <>
               <button
                 type="button"
+                disabled={busy}
                 onClick={handleGoogle}
-                className="w-full h-11 rounded-btn border border-border bg-surface hover:bg-surface-secondary text-sm font-medium text-ink inline-flex items-center justify-center gap-2.5 transition-colors"
+                className="w-full h-11 rounded-btn border border-border bg-surface hover:bg-surface-secondary text-sm font-medium text-ink inline-flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60"
               >
-                <span className="h-4 w-4 rounded-full bg-pastel-sky-soft text-pastel-sky-ink font-bold text-[11px] inline-flex items-center justify-center">
-                  G
-                </span>
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <span className="h-4 w-4 rounded-full bg-pastel-sky-soft text-pastel-sky-ink font-bold text-[11px] inline-flex items-center justify-center">
+                    G
+                  </span>
+                )}
                 Continue with Google
               </button>
 
@@ -93,97 +154,87 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode }) => {
             </>
           )}
 
-          {forgotSent ? (
-            <div className="rounded-card border border-pastel-sage bg-pastel-sage-soft p-4 text-sm text-pastel-sage-ink flex items-start gap-2.5">
-              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === 'signup' && !showForgot && (
               <div>
-                <p className="font-medium">Reset instructions sent</p>
-                <p className="text-xs mt-0.5 opacity-90">
-                  Simulated reset email prepared for {email}.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowForgot(false);
-                    setForgotSent(false);
-                  }}
-                  className="mt-2 text-xs font-semibold underline"
-                >
-                  Return to sign in
-                </button>
+                <label className="block text-xs font-medium text-ink-muted mb-1.5">Full name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  autoComplete="name"
+                  className="w-full h-10 px-3 rounded-btn border border-border bg-canvas text-sm text-ink focus:border-primary focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-ink-muted mb-1.5">Email address</label>
+              <div className="relative">
+                <Mail className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  className="w-full h-10 pl-9 pr-3 rounded-btn border border-border bg-canvas text-sm text-ink focus:border-primary focus:outline-none"
+                />
               </div>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === 'signup' && !showForgot && (
-                <div>
-                  <label className="block text-xs font-medium text-ink-muted mb-1.5">Display name</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Alex Chen"
-                    className="w-full h-10 px-3 rounded-btn border border-border bg-canvas text-sm text-ink focus:border-primary focus:outline-none"
-                  />
-                </div>
-              )}
 
+            {!showForgot && (
               <div>
-                <label className="block text-xs font-medium text-ink-muted mb-1.5">Email address</label>
-                <div className="relative">
-                  <Mail className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full h-10 pl-9 pr-3 rounded-btn border border-border bg-canvas text-sm text-ink focus:border-primary focus:outline-none"
-                  />
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-medium text-ink-muted">Password</label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowForgot(true);
+                        setFormError(null);
+                        setInfoMessage(null);
+                      }}
+                      className="text-xs text-secondary hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  className="w-full h-10 px-3 rounded-btn border border-border bg-canvas text-sm text-ink focus:border-primary focus:outline-none"
+                />
               </div>
+            )}
 
-              {!showForgot && (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-medium text-ink-muted">Password</label>
-                    {mode === 'login' && (
-                      <button
-                        type="button"
-                        onClick={() => setShowForgot(true)}
-                        className="text-xs text-secondary hover:underline"
-                      >
-                        Forgot password?
-                      </button>
-                    )}
-                  </div>
-                  <input
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full h-10 px-3 rounded-btn border border-border bg-canvas text-sm text-ink focus:border-primary focus:outline-none"
-                  />
-                </div>
-              )}
-
-              <button
-                type="submit"
-                className="w-full h-11 rounded-btn bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors"
-              >
-                {showForgot
-                  ? 'Send Reset Link'
-                  : mode === 'signup'
-                    ? 'Create Account'
-                    : 'Sign in'}
-              </button>
-            </form>
-          )}
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full h-11 rounded-btn bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {showForgot ? 'Send Reset Link' : mode === 'signup' ? 'Create Account' : 'Sign in'}
+            </button>
+          </form>
 
           <div className="text-center text-xs text-ink-muted space-y-2">
             {showForgot ? (
               <button
                 type="button"
-                onClick={() => setShowForgot(false)}
+                onClick={() => {
+                  setShowForgot(false);
+                  setFormError(null);
+                  setInfoMessage(null);
+                }}
                 className="text-secondary hover:underline"
               >
                 Back to sign in
