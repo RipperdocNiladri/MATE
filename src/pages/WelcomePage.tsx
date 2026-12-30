@@ -125,7 +125,7 @@ export const WelcomePage: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
             <Link
-              to={user.signedIn ? '/dashboard' : '/login'}
+              to={user.signedIn ? '/dashboard' : '/auth/login'}
               className="inline-flex items-center justify-center h-9 px-4 rounded-btn border border-border bg-surface text-sm font-medium text-ink hover:bg-surface-secondary transition-colors"
             >
               {user.signedIn ? 'Open Dashboard' : 'Sign in'}

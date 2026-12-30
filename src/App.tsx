@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext';
@@ -12,8 +12,12 @@ import { OfflineBanner } from './components/OfflineBanner';
 import { MigrationPromptModal } from './components/MigrationPromptModal';
 
 import { WelcomePage } from './pages/WelcomePage';
-import { AuthPage } from './pages/AuthPage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { OnboardingPage } from './pages/OnboardingPage';
 import {
   HelpSupportPage,
@@ -87,9 +91,15 @@ export const App: React.FC = () => {
                   <Routes>
                     {/* Public routes */}
                     <Route path="/" element={<WelcomePage />} />
-                    <Route path="/login" element={<AuthPage mode="login" />} />
-                    <Route path="/signup" element={<AuthPage mode="signup" />} />
+                    <Route path="/auth/login" element={<LoginPage />} />
+                    <Route path="/auth/register" element={<RegisterPage />} />
+                    <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
+                    <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
+                    <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
                     <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                    {/* Legacy aliases */}
+                    <Route path="/login" element={<Navigate to="/auth/login" replace />} />
+                    <Route path="/signup" element={<Navigate to="/auth/register" replace />} />
                     <Route path="/help" element={<HelpSupportPage />} />
                     <Route path="/privacy" element={<LegalPage kind="privacy" />} />
                     <Route path="/terms" element={<LegalPage kind="terms" />} />
