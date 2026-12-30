@@ -132,7 +132,7 @@ export const ReaderRightPanel: React.FC<ReaderRightPanelProps> = ({
   const runSummary = async () => {
     setSumError(null);
     if (!aiReady) {
-      setSumError('AI provider is not configured. Set VITE_AI_API_ENDPOINT or VITE_GEMINI_API_KEY in .env.');
+      setSumError('AI provider is not configured. Configure VITE_SUPABASE_URL (Edge Function ai-study) or VITE_AI_API_ENDPOINT in .env.');
       return;
     }
     let targetPages: { page: number; text: string }[] = [];
@@ -252,7 +252,7 @@ export const ReaderRightPanel: React.FC<ReaderRightPanelProps> = ({
     if (!q) return;
     setTutorError(null);
     if (!aiReady) {
-      setTutorError('AI provider is not configured. Add VITE_AI_API_ENDPOINT or VITE_GEMINI_API_KEY in .env.');
+      setTutorError('AI provider is not configured. Configure VITE_SUPABASE_URL (Edge Function ai-study) or VITE_AI_API_ENDPOINT in .env.');
       return;
     }
     const ctxText =
@@ -315,7 +315,7 @@ export const ReaderRightPanel: React.FC<ReaderRightPanelProps> = ({
   const handleGenerateQuiz = async () => {
     setQuizError(null);
     if (!aiReady) {
-      setQuizError('AI provider is not configured. Add VITE_AI_API_ENDPOINT or VITE_GEMINI_API_KEY in .env.');
+      setQuizError('AI provider is not configured. Configure VITE_SUPABASE_URL (Edge Function ai-study) or VITE_AI_API_ENDPOINT in .env.');
       return;
     }
     const ctxText =
@@ -453,8 +453,8 @@ export const ReaderRightPanel: React.FC<ReaderRightPanelProps> = ({
                   <AlertCircle className="h-3.5 w-3.5" /> AI not configured yet
                 </p>
                 <p className="opacity-90 leading-relaxed">
-                  Add <code className="font-mono">VITE_AI_API_ENDPOINT</code> (recommended backend proxy) or{' '}
-                  <code className="font-mono">VITE_GEMINI_API_KEY</code> to <code className="font-mono">.env</code> and restart the dev server.
+                  Add <code className="font-mono">VITE_SUPABASE_URL</code> (for the secure <code className="font-mono">ai-study</code> Edge Function) or{' '}
+                  <code className="font-mono">VITE_AI_API_ENDPOINT</code> in <code className="font-mono">.env</code> and restart the dev server.
                   No documents are ever sent automatically.
                 </p>
               </div>
@@ -887,8 +887,8 @@ export const ReaderRightPanel: React.FC<ReaderRightPanelProps> = ({
 
             {!aiReady && (
               <div className="rounded-card border border-pastel-sky bg-pastel-sky-soft/60 p-3 text-xs text-pastel-sky-ink">
-                AI Tutor requires <code className="font-mono">VITE_AI_API_ENDPOINT</code> or{' '}
-                <code className="font-mono">VITE_GEMINI_API_KEY</code> in <code className="font-mono">.env</code>.
+                AI Tutor requires <code className="font-mono">VITE_SUPABASE_URL</code> (Edge Function <code className="font-mono">ai-study</code>) or{' '}
+                <code className="font-mono">VITE_AI_API_ENDPOINT</code> in <code className="font-mono">.env</code>.
               </div>
             )}
 
@@ -1004,8 +1004,8 @@ export const ReaderRightPanel: React.FC<ReaderRightPanelProps> = ({
               <div className="space-y-3">
                 {!aiReady && (
                   <div className="rounded-card border border-pastel-sage bg-pastel-sage-soft/60 p-3 text-xs text-pastel-sage-ink">
-                    Quiz generation requires <code className="font-mono">VITE_AI_API_ENDPOINT</code> or{' '}
-                    <code className="font-mono">VITE_GEMINI_API_KEY</code> in <code className="font-mono">.env</code>.
+                    Quiz generation requires <code className="font-mono">VITE_SUPABASE_URL</code> (Edge Function <code className="font-mono">ai-study</code>) or{' '}
+                    <code className="font-mono">VITE_AI_API_ENDPOINT</code> in <code className="font-mono">.env</code>.
                   </div>
                 )}
 

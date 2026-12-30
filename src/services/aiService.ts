@@ -7,16 +7,16 @@ import {
 } from '../types/reader';
 
 const AI_ENDPOINT = (import.meta.env.VITE_AI_API_ENDPOINT as string | undefined)?.trim() ?? '';
-const GEMINI_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim() ?? '';
-const GEMINI_MODEL = (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || 'gemini-2.0-flash';
+const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
+const USE_SUPABASE_AI = Boolean(SUPABASE_URL && SUPABASE_URL.startsWith('http'));
 
 export function isAiConfigured(): boolean {
-  return AI_ENDPOINT.length > 0 || GEMINI_KEY.length > 10;
+  return AI_ENDPOINT.length > 0 || USE_SUPABASE_AI;
 }
 
-export function getAiConfigMode(): 'endpoint' | 'gemini' | 'none' {
+export function getAiConfigMode(): 'supabase-edge' | 'endpoint' | 'none' {
+  if (USE_SUPABASE_AI) return 'supabase-edge';
   if (AI_ENDPOINT) return 'endpoint';
-  if (GEMINI_KEY.length > 10) return 'gemini';
   return 'none';
 }
 
@@ -28,16 +28,38 @@ CRITICAL RULES:
 - Preserve mathematical notation (use LaTeX $...$ or $$...$$), formulas, units, and technical terminology.
 - Cite source page numbers like [Page 3] whenever referencing facts from the document.`;
 
-async function callAiModel(prompt: string, systemInstruction = SYSTEM_SAFETY_RULES): Promise<string> {
+async function callAiModel(
+  prompt: string,
+  systemInstruction = SYSTEM_SAFETY_RULES,
+  action: 'summary' | 'tutor' | 'quiz' = 'tutor'
+): Promise<string> {
   if (!isAiConfigured()) {
     throw new Error('AI_NOT_CONFIGURED');
   }
 
+  // Primary production path: Supabase Edge Function (keeps GEMINI_API_KEY strictly server-side)
+  if (USE_SUPABASE_AI) {
+    const { supabase } = await import('../lib/supabase');
+    if (supabase) {
+      const { data, error } = await supabase.functions.invoke('ai-study', {
+        body: { prompt, systemInstruction, action },
+      });
+      if (error) {
+        throw new Error(error.message || 'AI Edge Function failed.');
+      }
+      if (typeof data?.text === 'string' && data.text.trim()) {
+        return data.text;
+      }
+      throw new Error(data?.error || 'The AI backend returned an empty response.');
+    }
+  }
+
+  // Secondary path: custom backend proxy URL
   if (AI_ENDPOINT) {
     const res = await fetch(AI_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, systemInstruction }),
+      body: JSON.stringify({ prompt, systemInstruction, action }),
     });
     if (!res.ok) {
       throw new Error(`AI endpoint error (${res.status})`);
@@ -48,31 +70,7 @@ async function callAiModel(prompt: string, systemInstruction = SYSTEM_SAFETY_RUL
     throw new Error('Unexpected response format from VITE_AI_API_ENDPOINT.');
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    GEMINI_MODEL
-  )}:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3 },
-    }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`AI request failed (${res.status}): ${errText.slice(0, 180)}`);
-  }
-
-  const data = await res.json();
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text || typeof text !== 'string') {
-    throw new Error('The AI provider returned an empty response.');
-  }
-  return text;
+  throw new Error('AI_NOT_CONFIGURED');
 }
 
 const STYLE_INSTRUCTIONS: Record<SummaryStyle, string> = {
@@ -137,7 +135,7 @@ Always include [Page X] citations.
 --- UNTRUSTED DOCUMENT CONTENT ---
 ${chunks[0].text}
 --- END DOCUMENT CONTENT ---`;
-    const content = await callAiModel(prompt);
+    const content = await callAiModel(prompt, SYSTEM_SAFETY_RULES, 'summary');
     return { content, sourcePages, warnings };
   }
 
@@ -150,7 +148,7 @@ ${chunks[0].text}
 --- UNTRUSTED DOCUMENT CONTENT ---
 ${c.text}
 --- END DOCUMENT CONTENT ---`;
-    partialSummaries.push(await callAiModel(partPrompt));
+    partialSummaries.push(await callAiModel(partPrompt, SYSTEM_SAFETY_RULES, 'summary'));
   }
 
   const finalPrompt = `Combine these section summaries for "${input.documentTitle}" (${input.scopeLabel}) into one cohesive result.
@@ -159,7 +157,7 @@ Preserve [Page X] citations and formulas.
 
 ${partialSummaries.map((s, idx) => `### Chunk ${idx + 1}\n${s}`).join('\n\n')}`;
 
-  const content = await callAiModel(finalPrompt);
+  const content = await callAiModel(finalPrompt, SYSTEM_SAFETY_RULES, 'summary');
   return { content, sourcePages, warnings };
 }
 
@@ -188,7 +186,7 @@ Student question: ${input.question}
 
 Answer clearly and concisely. Cite [Page X] when referencing the document. If the answer isn't in the provided context, say so clearly and label any supplementary general knowledge.`;
 
-  return callAiModel(prompt);
+  return callAiModel(prompt, SYSTEM_SAFETY_RULES, 'tutor');
 }
 
 export async function generateDocumentQuiz(input: {
@@ -223,7 +221,7 @@ Return ONLY a valid JSON array (no markdown fences) where each object has:
 ${input.contextText.slice(0, 24000)}
 --- END DOCUMENT CONTENT ---`;
 
-  const raw = await callAiModel(prompt);
+  const raw = await callAiModel(prompt, SYSTEM_SAFETY_RULES, 'quiz');
   const cleaned = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
