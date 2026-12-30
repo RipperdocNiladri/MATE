@@ -8,12 +8,16 @@ export interface UserProfileRecord {
   full_name: string | null;
   display_name: string;
   avatar_url: string | null;
+  educational_institution?: string | null;
   timezone: string;
   daily_study_goal_minutes: number;
   onboarding_completed: boolean;
   last_active_at: string;
   created_at: string;
 }
+
+export const CURRENT_TERMS_VERSION = '2026-12-30';
+export const CURRENT_PRIVACY_VERSION = '2026-12-30';
 
 interface AuthContextValue {
   configured: boolean;
@@ -24,8 +28,16 @@ interface AuthContextValue {
   error: string | null;
   signInWithGoogle: (redirectPath?: string) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (email: string, password: string, fullName: string) => Promise<{ needsVerification: boolean }>;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    fullName: string,
+    educationalInstitution?: string
+  ) => Promise<{ needsVerification: boolean }>;
+  verifyEmailOtp: (email: string, token: string) => Promise<void>;
+  resendVerificationOtp: (email: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateProfile: (partial: Partial<UserProfileRecord>) => Promise<void>;
@@ -161,33 +173,90 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const signUpWithEmail = useCallback(async (email: string, password: string, fullName: string) => {
+  const signUpWithEmail = useCallback(
+    async (email: string, password: string, fullName: string, educationalInstitution?: string) => {
+      if (!supabase) throw new Error('Supabase authentication is not configured.');
+      setError(null);
+      const { data, error: sErr } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          data: {
+            full_name: fullName.trim(),
+            educational_institution: educationalInstitution?.trim() || null,
+            accepted_policies: true,
+            terms_version: CURRENT_TERMS_VERSION,
+            privacy_policy_version: CURRENT_PRIVACY_VERSION,
+          },
+        },
+      });
+      if (sErr) {
+        setError(sErr.message);
+        throw sErr;
+      }
+      if (data.user && data.session) {
+        await supabase.from('policy_acceptances').upsert(
+          {
+            user_id: data.user.id,
+            terms_version: CURRENT_TERMS_VERSION,
+            privacy_policy_version: CURRENT_PRIVACY_VERSION,
+          },
+          { onConflict: 'user_id,terms_version,privacy_policy_version' }
+        );
+      }
+      return { needsVerification: !data.session };
+    },
+    []
+  );
+
+  const verifyEmailOtp = useCallback(async (email: string, token: string) => {
     if (!supabase) throw new Error('Supabase authentication is not configured.');
     setError(null);
-    const { data, error: sErr } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-        data: { full_name: fullName.trim() },
-      },
+    const { error: vErr } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: token.trim(),
+      type: 'signup',
     });
-    if (sErr) {
-      setError(sErr.message);
-      throw sErr;
+    if (vErr) {
+      setError(vErr.message);
+      throw vErr;
     }
-    return { needsVerification: !data.session };
+  }, []);
+
+  const resendVerificationOtp = useCallback(async (email: string) => {
+    if (!supabase) throw new Error('Supabase authentication is not configured.');
+    setError(null);
+    const { error: rErr } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (rErr) {
+      setError(rErr.message);
+      throw rErr;
+    }
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {
     if (!supabase) throw new Error('Supabase authentication is not configured.');
     setError(null);
-    const { error: rErr } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/settings`,
+    const { error: rErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/reset-password`,
     });
     if (rErr) {
       setError(rErr.message);
       throw rErr;
+    }
+  }, []);
+
+  const updatePassword = useCallback(async (newPassword: string) => {
+    if (!supabase) throw new Error('Supabase authentication is not configured.');
+    setError(null);
+    const { error: uErr } = await supabase.auth.updateUser({ password: newPassword });
+    if (uErr) {
+      setError(uErr.message);
+      throw uErr;
     }
   }, []);
 
@@ -241,7 +310,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signInWithGoogle,
         signInWithEmail,
         signUpWithEmail,
+        verifyEmailOtp,
+        resendVerificationOtp,
         resetPassword,
+        updatePassword,
         signOut,
         refreshProfile,
         updateProfile,

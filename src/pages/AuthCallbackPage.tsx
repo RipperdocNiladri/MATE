@@ -43,7 +43,7 @@ export const AuthCallbackPage: React.FC = () => {
           <p className="text-xs text-ink-muted">{errMsg}</p>
           <button
             type="button"
-            onClick={() => navigate('/login', { replace: true })}
+            onClick={() => navigate('/auth/login', { replace: true })}
             className="h-9 px-4 rounded-btn bg-primary text-primary-foreground text-xs font-medium"
           >
             Back to Sign in

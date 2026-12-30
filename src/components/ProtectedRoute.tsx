@@ -5,14 +5,14 @@ import { useAuth } from '../context/AuthContext';
 
 /**
  * Protects private application routes when Supabase Auth is configured.
- * Never flashes another user's workspace while authenticating or switching accounts.
+ * Blocks unauthenticated users (redirect -> /auth/login) and unverified email accounts
+ * (redirect -> /auth/verify-email). Never flashes another user's workspace.
  */
 export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { configured, loading, user } = useAuth();
   const location = useLocation();
 
   if (!configured) {
-    // Graceful local-preview mode when backend env vars aren't configured yet
     return <>{children}</>;
   }
 
@@ -26,7 +26,12 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ childr
   }
 
   if (!user) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/auth/login" state={{ from: location.pathname }} replace />;
+  }
+
+  // Enforce verified email before granting access to study workspace
+  if (!user.email_confirmed_at && user.app_metadata?.provider === 'email') {
+    return <Navigate to={`/auth/verify-email?email=${encodeURIComponent(user.email ?? '')}`} replace />;
   }
 
   return <>{children}</>;
